@@ -3,11 +3,11 @@
 Fabric mod for Minecraft 1.21.4 (Java 21).
 
 ## Gameplay
-- A warning chest is placed at the world spawn.
-- Its note tells the player to find shelter.
-- After 30 seconds, The Hollow appears and searches for nearby players.
-- It wanders, watches, and pursues a player it detects.
-- When it catches a player, a non-graphic scare sequence starts and the player receives a Game Over screen.
+- When the first player enters the Overworld, a chest appears nearby.
+- The chest contains an item named "Блокнот".
+- The player has 30 seconds to find a hiding place.
+- After 30 seconds, The Hollow (currently represented by a Husk) appears nearby and targets players to search for them.
+- When it reaches a player, a short non-graphic scare effect is triggered.
 
 ## Build
 Use Java 21 and run:
