@@ -12,6 +12,8 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -37,17 +39,17 @@ public final class TheHollow implements ModInitializer {
             Registries.ENTITY_TYPE, Identifier.of(MOD_ID, "skromnik"),
             FabricEntityTypeBuilder.create(SpawnGroup.MONSTER, SkromnikEntity::new)
                     .dimensions(net.minecraft.entity.EntityDimensions.fixed(0.8F, 3.0F))
-                    .trackRangeBlocks(96).trackedUpdateRate(2).build());
+                    .trackRangeBlocks(96).trackedUpdateRate(2).build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(MOD_ID, "skromnik"))));
     private static final int HIDE_TIME_TICKS = 30 * 20;
     private static final Map<ServerWorld, WorldRun> RUNS = new WeakHashMap<>();
 
     @Override
     public void onInitialize() {
         FabricDefaultAttributeRegistry.register(SKROMNIK, SkromnikEntity.createMobAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 60.0)
-                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.52)
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 12.0)
-                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 96.0));
+                .add(EntityAttributes.MAX_HEALTH, 60.0)
+                .add(EntityAttributes.MOVEMENT_SPEED, 0.52)
+                .add(EntityAttributes.ATTACK_DAMAGE, 12.0)
+                .add(EntityAttributes.FOLLOW_RANGE, 96.0));
         ServerTickEvents.END_WORLD_TICK.register(TheHollow::tickWorld);
     }
 
@@ -162,7 +164,7 @@ public final class TheHollow implements ModInitializer {
             spawnPos = spawnPos.up();
         }
 
-        HuskEntity hollow = EntityType.HUSK.create(world, SpawnReason.EVENT);
+        SkromnikEntity hollow = SKROMNIK.create(world, SpawnReason.EVENT);
         if (hollow == null) return;
         hollow.refreshPositionAndAngles(spawnPos, 180.0F, 0.0F);
         hollow.setCustomName(Text.literal("§4The Hollow"));
