@@ -1,19 +1,7 @@
 {
-  "schemaVersion": 1,
-  "id": "the_hollow",
-  "version": "${version}",
-  "name": "The Hollow",
-  "description": "A survival horror experience featuring Skromnik, a custom fast hunter.",
-  "authors": ["ilycom0com-design"],
-  "environment": "*",
-  "entrypoints": {
-    "main": ["dev.hollow.TheHollow"],
-    "client": ["dev.hollow.client.SkromnikClient"]
-  },
-  "depends": {
-    "fabricloader": ">=0.16.10",
-    "minecraft": "~1.21.4",
-    "java": ">=21",
-    "fabric-api": "*"
-  }
+ "schemaVersion":1,"id":"glockcraft","version":"${version}","name":"GlockCraft",
+ "description":"Game-only G-17 style sidearm with magazine and reload mechanics.",
+ "authors":["ilycom0com-design"],"environment":"*",
+ "entrypoints":{"main":["dev.hollow.GlockCraft"]},
+ "depends":{"fabricloader":">=0.16.10","minecraft":"~1.21.4","java":">=21","fabric-api":"*"}
 }
