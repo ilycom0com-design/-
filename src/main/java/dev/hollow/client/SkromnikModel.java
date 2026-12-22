@@ -1,13 +1,13 @@
 package dev.hollow.client;
 
-import dev.hollow.SkromnikEntity;
 import net.minecraft.client.model.*;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.util.math.MathHelper;
 
-public class SkromnikModel extends EntityModel<SkromnikEntity> {
+public class SkromnikModel extends EntityModel<SkromnikRenderState> {
     private final ModelPart head, body, leftArm, rightArm, leftLeg, rightLeg;
     public SkromnikModel(ModelPart root) {
+        super(root);
         head=root.getChild("head"); body=root.getChild("body");
         leftArm=root.getChild("left_arm"); rightArm=root.getChild("right_arm");
         leftLeg=root.getChild("left_leg"); rightLeg=root.getChild("right_leg");
@@ -22,11 +22,12 @@ public class SkromnikModel extends EntityModel<SkromnikEntity> {
         r.addChild("right_leg",ModelPartBuilder.create().uv(40,16).cuboid(-1.5F,0,-1.5F,3,19,3),ModelTransform.pivot(-2,18,0));
         return TexturedModelData.of(d,64,64);
     }
-    @Override public void setAngles(SkromnikEntity e,float limbAngle,float limbDistance,float age,float yaw,float pitch) {
-        head.yaw=yaw*0.017453292F; head.pitch=pitch*0.017453292F;
-        float swing=MathHelper.cos(limbAngle*0.9F)*limbDistance;
+    @Override public void setAngles(SkromnikRenderState s) {
+        head.yaw=s.yawDegrees*0.017453292F; head.pitch=s.pitch*0.017453292F;
+        float swing=MathHelper.sin(s.animationTime*0.65F)*0.8F;
         leftLeg.pitch=swing; rightLeg.pitch=-swing;
         leftArm.pitch=-swing*0.8F-0.2F; rightArm.pitch=swing*0.8F-0.2F;
-        body.pitch=0.06F+MathHelper.sin(age*0.08F)*0.025F;
+        body.pitch=0.06F+MathHelper.sin(s.animationTime*0.08F)*0.025F;
+        head.roll=MathHelper.sin(s.animationTime*0.12F)*0.04F;
     }
 }
