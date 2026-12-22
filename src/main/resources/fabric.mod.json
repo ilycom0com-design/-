@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "the_hollow",
+  "version": "${version}",
+  "name": "The Hollow",
+  "description": "A survival horror experience. Find shelter before The Hollow begins hunting.",
+  "authors": ["ilycom0com-design"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.hollow.TheHollow"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
