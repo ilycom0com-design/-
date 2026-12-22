@@ -6,18 +6,14 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.mob.HuskEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 
 import java.util.Map;
@@ -64,6 +60,15 @@ public final class TheHollow implements ModInitializer {
         }
 
         if (run.hollow == null || !run.hollow.isAlive()) return;
+        for (var entry : new java.util.HashMap<>(run.scareTicks).entrySet()) {
+            int ticks = entry.getValue() + 1;
+            run.scareTicks.put(entry.getKey(), ticks);
+            ServerPlayerEntity victim = world.getServer().getPlayerManager().getPlayer(entry.getKey());
+            if (ticks >= 50 && victim != null && victim.isAlive()) {
+                victim.damage(victim.getDamageSources().outOfWorld(), 1000.0F);
+                run.scareTicks.remove(entry.getKey());
+            }
+        }
         for (ServerPlayerEntity player : world.getPlayers()) {
             if (player.isSpectator() || player.isCreative()) continue;
             double distance = run.hollow.squaredDistanceTo(player);
@@ -71,7 +76,7 @@ public final class TheHollow implements ModInitializer {
                 run.hollow.setTarget(player);
             }
             if (distance < 2.4 && !run.caught.contains(player.getUuid())) {
-                run.caught.add(player.getUuid());
+                run.scareTicks.put(player.getUuid(), 0);
                 beginScare(player);
             }
         }
@@ -86,7 +91,7 @@ public final class TheHollow implements ModInitializer {
         if (blockEntity instanceof ChestBlockEntity chest) {
             ItemStack note = new ItemStack(Items.PAPER);
             note.set(DataComponentTypes.CUSTOM_NAME,
-                    Text.literal("§6Записка").styled(style -> style.withItalic(false)));
+                    Text.literal("§6У тебя есть 30 секунд. Найди укрытие. Не дай ему тебя увидеть.").styled(style -> style.withItalic(false)));
             chest.setStack(13, note);
             chest.markDirty();
         }
@@ -119,11 +124,6 @@ public final class TheHollow implements ModInitializer {
                 net.minecraft.entity.effect.StatusEffects.BLINDNESS, 50, 1, false, false, true));
         player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                 net.minecraft.entity.effect.StatusEffects.SLOWNESS, 50, 10, false, false, true));
-        player.getServer().execute(() -> {
-            if (player.isAlive()) {
-                player.damage(player.getDamageSources().outOfWorld(), 1000.0F);
-            }
-        });
     }
 
     private static final class WorldRun {
@@ -131,6 +131,6 @@ public final class TheHollow implements ModInitializer {
         private boolean spawned;
         private int elapsed;
         private HuskEntity hollow;
-        private final java.util.Set<java.util.UUID> caught = new java.util.HashSet<>();
+        private final Map<java.util.UUID, Integer> scareTicks = new java.util.HashMap<>();
     }
 }
