@@ -1,15 +1,21 @@
 package dev.hollow;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.util.Identifier;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.mob.EndermanEntity;
+
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -28,11 +34,22 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 public final class TheHollow implements ModInitializer {
+    public static final String MOD_ID = "the_hollow";
+    public static final EntityType<SkromnikEntity> SKROMNIK = Registry.register(
+            Registries.ENTITY_TYPE, Identifier.of(MOD_ID, "skromnik"),
+            FabricEntityTypeBuilder.create(SpawnGroup.MONSTER, SkromnikEntity::new)
+                    .dimensions(net.minecraft.entity.EntityDimensions.fixed(0.8F, 3.0F))
+                    .trackRangeBlocks(96).trackedUpdateRate(2).build());
     private static final int HIDE_TIME_TICKS = 30 * 20;
     private static final Map<ServerWorld, WorldRun> RUNS = new WeakHashMap<>();
 
     @Override
     public void onInitialize() {
+        FabricDefaultAttributeRegistry.register(SKROMNIK, SkromnikEntity.createMobAttributes()
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 60.0)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.52)
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 12.0)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 96.0));
         ServerTickEvents.END_WORLD_TICK.register(TheHollow::tickWorld);
     }
 
@@ -155,12 +172,6 @@ public final class TheHollow implements ModInitializer {
         hollow.setPersistent();
         hollow.setCanPickUpLoot(false);
         hollow.setHealth(40.0F);
-        if (hollow.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED) != null) {
-            hollow.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0.42);
-        }
-        if (hollow.getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE) != null) {
-            hollow.getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(64.0);
-        }
         world.spawnEntity(hollow);
         hollow.setTarget(target);
         run.hollow = hollow;
@@ -179,7 +190,7 @@ public final class TheHollow implements ModInitializer {
         private boolean started;
         private boolean hollowSpawned;
         private int elapsed;
-        private EndermanEntity hollow;
+        private SkromnikEntity hollow;
         private final Set<UUID> caught = new HashSet<>();
     }
 }
