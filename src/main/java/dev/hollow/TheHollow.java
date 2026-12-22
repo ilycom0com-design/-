@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 public final class TheHollow implements ModInitializer {
-    private static final int WARNING_TICKS = 20 * 30;
+    private static final int HIDE_TIME_TICKS = 30 * 20;
     private static final Map<ServerWorld, WorldRun> RUNS = new WeakHashMap<>();
 
     @Override
@@ -38,33 +38,33 @@ public final class TheHollow implements ModInitializer {
 
         WorldRun run = RUNS.computeIfAbsent(world, ignored -> new WorldRun());
 
-        // Start the scenario only after a real player has entered the world.
         if (!run.started) {
             if (world.getPlayers().isEmpty()) return;
 
-            ServerPlayerEntity firstPlayer = world.getPlayers().get(0);
-            placeWarningChest(world, firstPlayer);
+            ServerPlayerEntity player = world.getPlayers().get(0);
+            placeNotebookChest(world, player);
             run.started = true;
 
-            for (ServerPlayerEntity player : world.getPlayers()) {
-                player.sendMessage(Text.literal("§6Ты слышишь тихий шорох где-то неподалёку..."), false);
-                player.sendMessage(Text.literal("§eНайди укрытие. У тебя есть 30 секунд."), false);
+            for (ServerPlayerEntity online : world.getPlayers()) {
+                online.sendMessage(Text.literal("§6Рядом появился сундук. Внутри лежит записка."), false);
+                online.sendMessage(Text.literal("§eУ тебя есть 30 секунд, чтобы спрятаться."), false);
             }
         }
 
-        if (!run.spawned) {
+        if (!run.hollowSpawned) {
             run.elapsed++;
             if (run.elapsed == 20 || run.elapsed == 200 || run.elapsed == 400) {
-                int seconds = 30 - run.elapsed / 20;
+                int secondsLeft = 30 - run.elapsed / 20;
                 for (ServerPlayerEntity player : world.getPlayers()) {
-                    player.sendMessage(Text.literal("§cДо появления осталось " + seconds + " сек."), true);
+                    player.sendMessage(Text.literal("§eОсталось " + secondsLeft + " секунд..."), true);
                 }
             }
-            if (run.elapsed >= WARNING_TICKS) {
-                spawnHollow(world);
-                run.spawned = true;
+
+            if (run.elapsed >= HIDE_TIME_TICKS) {
+                spawnSearcher(world, run);
+                run.hollowSpawned = run.hollow != null;
                 for (ServerPlayerEntity player : world.getPlayers()) {
-                    player.sendMessage(Text.literal("§4Оно уже здесь."), false);
+                    player.sendMessage(Text.literal("§4Время вышло. Кто-то начал тебя искать."), false);
                 }
             }
             return;
@@ -72,32 +72,22 @@ public final class TheHollow implements ModInitializer {
 
         if (run.hollow == null || !run.hollow.isAlive()) return;
 
-        for (var entry : new HashMap<>(run.scareTicks).entrySet()) {
-            int ticks = entry.getValue() + 1;
-            run.scareTicks.put(entry.getKey(), ticks);
-            ServerPlayerEntity victim = world.getServer().getPlayerManager().getPlayer(entry.getKey());
-            if (ticks >= 50 && victim != null && victim.isAlive()) {
-                victim.damage(victim.getDamageSources().outOfWorld(), 1000.0F);
-                run.scareTicks.remove(entry.getKey());
-            }
-        }
-
         for (ServerPlayerEntity player : world.getPlayers()) {
             if (player.isSpectator() || player.isCreative()) continue;
+
             double distance = run.hollow.squaredDistanceTo(player);
-            if (distance < 18.0) {
+            // The mob starts searching nearby players after the 30-second grace period.
+            if (distance < 48.0 * 48.0) {
                 run.hollow.setTarget(player);
             }
+
             if (distance < 2.4 && run.caught.add(player.getUuid())) {
-                run.scareTicks.put(player.getUuid(), 0);
                 beginScare(player);
             }
         }
     }
 
-    private static void placeWarningChest(ServerWorld world, ServerPlayerEntity player) {
-        // Place the chest a couple of blocks in front of the player, not at
-        // the world's distant default spawn point.
+    private static void placeNotebookChest(ServerWorld world, ServerPlayerEntity player) {
         BlockPos playerPos = player.getBlockPos();
         Direction facing = player.getHorizontalFacing();
         Direction[] directions = {
@@ -110,56 +100,66 @@ public final class TheHollow implements ModInitializer {
         BlockPos chestPos = null;
         for (Direction direction : directions) {
             BlockPos candidate = playerPos.offset(direction, 2);
-            if (world.getBlockState(candidate).isAir()) {
+            if (world.getBlockState(candidate).isAir()
+                    && world.getBlockState(candidate.down()).isSolidBlock(world, candidate.down())) {
                 chestPos = candidate;
                 break;
             }
         }
 
-        if (chestPos == null) {
-            BlockPos candidate = playerPos.up(2);
-            if (world.getBlockState(candidate).isAir()) {
-                chestPos = candidate;
-            } else {
-                chestPos = playerPos.up();
-            }
-        }
-
+        if (chestPos == null) chestPos = playerPos.up();
         world.setBlockState(chestPos, Blocks.CHEST.getDefaultState(), 3);
+
         BlockEntity blockEntity = world.getBlockEntity(chestPos);
         if (blockEntity instanceof ChestBlockEntity chest) {
-            ItemStack note = new ItemStack(Items.PAPER);
-            note.set(DataComponentTypes.CUSTOM_NAME,
-                    Text.literal("§6У тебя есть 30 секунд. Найди укрытие. Не дай ему тебя увидеть.")
-                            .styled(style -> style.withItalic(false)));
-            chest.setStack(13, note);
+            ItemStack notebook = new ItemStack(Items.BOOK);
+            notebook.set(DataComponentTypes.CUSTOM_NAME,
+                    Text.literal("§6Блокнот").styled(style -> style.withItalic(false)));
+            chest.setStack(13, notebook);
             chest.markDirty();
         }
         world.updateNeighbors(chestPos, Blocks.CHEST);
     }
 
-    private static void spawnHollow(ServerWorld world) {
-        BlockPos spawn = world.getSpawnPos().add(12, 0, 12);
+    private static void spawnSearcher(ServerWorld world, WorldRun run) {
+        ServerPlayerEntity target = null;
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            if (!player.isSpectator() && !player.isCreative()) {
+                target = player;
+                break;
+            }
+        }
+        if (target == null) return;
+
+        Direction away = target.getHorizontalFacing().getOpposite();
+        BlockPos spawnPos = target.getBlockPos().offset(away, 18);
+        // Keep the spawn position on the player's current surface level.
+        while (spawnPos.getY() > world.getBottomY()
+                && world.getBlockState(spawnPos).isAir()
+                && world.getBlockState(spawnPos.down()).isAir()) {
+            spawnPos = spawnPos.down();
+        }
+        while (spawnPos.getY() < world.getTopY()
+                && !world.getBlockState(spawnPos).isAir()) {
+            spawnPos = spawnPos.up();
+        }
+
         HuskEntity hollow = EntityType.HUSK.create(world);
         if (hollow == null) return;
-        hollow.refreshPositionAndAngles(spawn, 180.0F, 0.0F);
+        hollow.refreshPositionAndAngles(spawnPos, 180.0F, 0.0F);
         hollow.setCustomName(Text.literal("§4The Hollow"));
         hollow.setCustomNameVisible(true);
         hollow.setPersistent();
         hollow.setCanPickUpLoot(false);
         hollow.setHealth(40.0F);
-        hollow.setAiDisabled(false);
         world.spawnEntity(hollow);
-        for (ServerPlayerEntity player : world.getPlayers()) {
-            hollow.setTarget(player);
-            break;
-        }
-        RUNS.get(world).hollow = hollow;
+        hollow.setTarget(target);
+        run.hollow = hollow;
     }
 
     private static void beginScare(ServerPlayerEntity player) {
         player.sendMessage(Text.literal("§4THE HOLLOW FOUND YOU"), false);
-        player.sendMessage(Text.literal("§8Ты больше не можешь убежать..."), false);
+        player.sendMessage(Text.literal("§8Тебя нашли."), false);
         player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                 net.minecraft.entity.effect.StatusEffects.BLINDNESS, 50, 1, false, false, true));
         player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
@@ -168,10 +168,9 @@ public final class TheHollow implements ModInitializer {
 
     private static final class WorldRun {
         private boolean started;
-        private boolean spawned;
+        private boolean hollowSpawned;
         private int elapsed;
         private HuskEntity hollow;
-        private final Map<UUID, Integer> scareTicks = new HashMap<>();
         private final Set<UUID> caught = new HashSet<>();
     }
 }
