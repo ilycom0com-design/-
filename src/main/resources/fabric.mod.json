@@ -3,11 +3,12 @@
   "id": "the_hollow",
   "version": "${version}",
   "name": "The Hollow",
-  "description": "A survival horror experience. Find shelter before The Hollow begins hunting.",
+  "description": "A survival horror experience featuring Skromnik, a custom fast hunter.",
   "authors": ["ilycom0com-design"],
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.hollow.TheHollow"]
+    "main": ["dev.hollow.TheHollow"],
+    "client": ["dev.hollow.client.SkromnikClient"]
   },
   "depends": {
     "fabricloader": ">=0.16.10",
