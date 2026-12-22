@@ -2,6 +2,7 @@ package dev.hollow;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.*;
 import net.minecraft.entity.mob.PathAwareEntity;
@@ -56,10 +57,7 @@ public class SkromnikEntity extends PathAwareEntity {
     }
 
     private boolean isBreakable(BlockState s) {
-        return s.isOf(Blocks.LEAVES) || s.isOf(Blocks.OAK_LOG) || s.isOf(Blocks.SPRUCE_LOG)
-                || s.isOf(Blocks.BIRCH_LOG) || s.isOf(Blocks.DARK_OAK_LOG)
-                || s.isOf(Blocks.JUNGLE_LOG) || s.isOf(Blocks.ACACIA_LOG)
-                || s.isOf(Blocks.MANGROVE_LOG) || s.isOf(Blocks.CHERRY_LOG)
+        return s.isIn(BlockTags.LEAVES) || s.isIn(BlockTags.LOGS)
                 || s.isOf(Blocks.DIRT) || s.isOf(Blocks.GRASS_BLOCK)
                 || s.isOf(Blocks.COARSE_DIRT) || s.isOf(Blocks.ROOTED_DIRT) || s.isOf(Blocks.MUD);
     }
