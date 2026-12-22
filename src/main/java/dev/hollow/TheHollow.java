@@ -14,9 +14,14 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 public final class TheHollow implements ModInitializer {
@@ -32,9 +37,15 @@ public final class TheHollow implements ModInitializer {
         if (world.getRegistryKey() != World.OVERWORLD) return;
 
         WorldRun run = RUNS.computeIfAbsent(world, ignored -> new WorldRun());
+
+        // Start the scenario only after a real player has entered the world.
         if (!run.started) {
+            if (world.getPlayers().isEmpty()) return;
+
+            ServerPlayerEntity firstPlayer = world.getPlayers().get(0);
+            placeWarningChest(world, firstPlayer);
             run.started = true;
-            placeWarningChest(world);
+
             for (ServerPlayerEntity player : world.getPlayers()) {
                 player.sendMessage(Text.literal("§6Ты слышишь тихий шорох где-то неподалёку..."), false);
                 player.sendMessage(Text.literal("§eНайди укрытие. У тебя есть 30 секунд."), false);
@@ -60,7 +71,8 @@ public final class TheHollow implements ModInitializer {
         }
 
         if (run.hollow == null || !run.hollow.isAlive()) return;
-        for (var entry : new java.util.HashMap<>(run.scareTicks).entrySet()) {
+
+        for (var entry : new HashMap<>(run.scareTicks).entrySet()) {
             int ticks = entry.getValue() + 1;
             run.scareTicks.put(entry.getKey(), ticks);
             ServerPlayerEntity victim = world.getServer().getPlayerManager().getPlayer(entry.getKey());
@@ -69,29 +81,57 @@ public final class TheHollow implements ModInitializer {
                 run.scareTicks.remove(entry.getKey());
             }
         }
+
         for (ServerPlayerEntity player : world.getPlayers()) {
             if (player.isSpectator() || player.isCreative()) continue;
             double distance = run.hollow.squaredDistanceTo(player);
             if (distance < 18.0) {
                 run.hollow.setTarget(player);
             }
-            if (distance < 2.4 && !run.caught.contains(player.getUuid())) {
+            if (distance < 2.4 && run.caught.add(player.getUuid())) {
                 run.scareTicks.put(player.getUuid(), 0);
                 beginScare(player);
             }
         }
     }
 
-    private static void placeWarningChest(ServerWorld world) {
-        BlockPos spawn = world.getSpawnPos();
-        BlockPos chestPos = spawn.add(2, 0, 2);
-        if (!world.getBlockState(chestPos).isAir()) chestPos = chestPos.up();
-        world.setBlockState(chestPos, Blocks.CHEST.getDefaultState());
+    private static void placeWarningChest(ServerWorld world, ServerPlayerEntity player) {
+        // Place the chest a couple of blocks in front of the player, not at
+        // the world's distant default spawn point.
+        BlockPos playerPos = player.getBlockPos();
+        Direction facing = player.getHorizontalFacing();
+        Direction[] directions = {
+                facing,
+                facing.rotateYClockwise(),
+                facing.rotateYCounterclockwise(),
+                facing.getOpposite()
+        };
+
+        BlockPos chestPos = null;
+        for (Direction direction : directions) {
+            BlockPos candidate = playerPos.offset(direction, 2);
+            if (world.getBlockState(candidate).isAir()) {
+                chestPos = candidate;
+                break;
+            }
+        }
+
+        if (chestPos == null) {
+            BlockPos candidate = playerPos.up(2);
+            if (world.getBlockState(candidate).isAir()) {
+                chestPos = candidate;
+            } else {
+                chestPos = playerPos.up();
+            }
+        }
+
+        world.setBlockState(chestPos, Blocks.CHEST.getDefaultState(), 3);
         BlockEntity blockEntity = world.getBlockEntity(chestPos);
         if (blockEntity instanceof ChestBlockEntity chest) {
             ItemStack note = new ItemStack(Items.PAPER);
             note.set(DataComponentTypes.CUSTOM_NAME,
-                    Text.literal("§6У тебя есть 30 секунд. Найди укрытие. Не дай ему тебя увидеть.").styled(style -> style.withItalic(false)));
+                    Text.literal("§6У тебя есть 30 секунд. Найди укрытие. Не дай ему тебя увидеть.")
+                            .styled(style -> style.withItalic(false)));
             chest.setStack(13, note);
             chest.markDirty();
         }
@@ -131,6 +171,7 @@ public final class TheHollow implements ModInitializer {
         private boolean spawned;
         private int elapsed;
         private HuskEntity hollow;
-        private final Map<java.util.UUID, Integer> scareTicks = new java.util.HashMap<>();
+        private final Map<UUID, Integer> scareTicks = new HashMap<>();
+        private final Set<UUID> caught = new HashSet<>();
     }
 }
