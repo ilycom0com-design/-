@@ -7,6 +7,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.mob.HuskEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -139,12 +140,12 @@ public final class TheHollow implements ModInitializer {
                 && world.getBlockState(spawnPos.down()).isAir()) {
             spawnPos = spawnPos.down();
         }
-        while (spawnPos.getY() < world.getTopY()
-                && !world.getBlockState(spawnPos).isAir()) {
+        while (!world.getBlockState(spawnPos).isAir()
+                && spawnPos.getY() < world.getBottomY() + 300) {
             spawnPos = spawnPos.up();
         }
 
-        HuskEntity hollow = EntityType.HUSK.create(world);
+        HuskEntity hollow = EntityType.HUSK.create(world, SpawnReason.EVENT);
         if (hollow == null) return;
         hollow.refreshPositionAndAngles(spawnPos, 180.0F, 0.0F);
         hollow.setCustomName(Text.literal("§4The Hollow"));
