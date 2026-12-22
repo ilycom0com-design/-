@@ -8,7 +8,9 @@ import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.mob.HuskEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.mob.EndermanEntity;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -153,6 +155,12 @@ public final class TheHollow implements ModInitializer {
         hollow.setPersistent();
         hollow.setCanPickUpLoot(false);
         hollow.setHealth(40.0F);
+        if (hollow.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED) != null) {
+            hollow.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED).setBaseValue(0.42);
+        }
+        if (hollow.getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE) != null) {
+            hollow.getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(64.0);
+        }
         world.spawnEntity(hollow);
         hollow.setTarget(target);
         run.hollow = hollow;
@@ -171,7 +179,7 @@ public final class TheHollow implements ModInitializer {
         private boolean started;
         private boolean hollowSpawned;
         private int elapsed;
-        private HuskEntity hollow;
+        private EndermanEntity hollow;
         private final Set<UUID> caught = new HashSet<>();
     }
 }
