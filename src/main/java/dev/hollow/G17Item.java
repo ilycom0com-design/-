@@ -9,7 +9,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -17,11 +17,11 @@ import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 public class G17Item extends Item {
  public G17Item(Settings settings){super(settings);}
- @Override public TypedActionResult<ItemStack> use(World world,PlayerEntity user,Hand hand){
+ @Override public ActionResult use(World world,PlayerEntity user,Hand hand){
   ItemStack stack=user.getStackInHand(hand);
   if(user.isSneaking()){
-   if(stack.getDamage()==0){user.sendMessage(Text.literal("§eМагазин уже полный."),true);return TypedActionResult.success(stack,world.isClient());}
-   if(user.getInventory().count(Items.IRON_NUGGET)<12){user.sendMessage(Text.literal("§cНужно 12 железных самородков для перезарядки."),true);return TypedActionResult.fail(stack);}
+   if(stack.getDamage()==0){user.sendMessage(Text.literal("§eМагазин уже полный."),true);return ActionResult.SUCCESS;}
+   if(user.getInventory().count(Items.IRON_NUGGET)<12){user.sendMessage(Text.literal("§cНужно 12 железных самородков для перезарядки."),true);return ActionResult.FAIL;}
    if(!world.isClient){user.getInventory().remove(new ItemStack(Items.IRON_NUGGET,12));stack.setDamage(0);world.playSound(null,user.getX(),user.getY(),user.getZ(),SoundEvents.ITEM_CROSSBOW_LOADING_END,SoundCategory.PLAYERS,.8F,1.15F);user.sendMessage(Text.literal("§aG-17 перезаряжен: 12/12"),true);}
    user.swingHand(hand);return TypedActionResult.success(stack,world.isClient());
   }
